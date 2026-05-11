@@ -1,0 +1,22 @@
+[project]
+name = "hegsagon"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.136.1",
+    "granian>=2.7.4",
+    "h3>=4.4.2",
+    "itsdangerous>=2.2.0",
+    "numpy>=2.4.4",
+    "orjson>=3.11.9",
+    "pydantic-settings>=2.14.1",
+]
+
+[dependency-groups]
+linter = [
+    "black>=26.3.1",
+    "pylint>=4.0.5",
+    "ruff>=0.15.12",
+]
