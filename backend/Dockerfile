@@ -17,18 +17,6 @@ ARG USER=appuser
 ARG UID=1000
 ARG GID=1000
 
-# Создаём непривилегированного пользователя без доступа к shell
-# --no-create-home: не создаём домашнюю директорию (работаем в WORKDIR)
-# --shell /sbin/nologin: запрещаем интерактивный вход для безопасности
-RUN groupadd --gid ${GID} ${USER} \
-    && useradd \
-        --uid ${UID} \
-        --gid ${GID} \
-        --no-create-home \
-        --shell /sbin/nologin \
-        ${USER}
-
-# Переменные окружения для Python и приложения
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=${WORKDIR} \
@@ -37,18 +25,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR $WORKDIR
 
-# Устанавливаем curl для healthcheck (удаляем кэш пакетов после)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid ${GID} appuser \
+    && useradd --uid ${UID} --gid ${GID} --no-create-home --shell /usr/sbin/nologin appuser \
+    && mkdir -p /tmp /run \
+    && chmod 1777 /tmp \
+    && chmod 755 /run
 
-COPY --from=builder $WORKDIR/.venv $WORKDIR/.venv
+COPY --from=builder --chown=${UID}:${GID} $WORKDIR/.venv $WORKDIR/.venv
 
-# Копируем код приложения
-COPY backend/ ${WORKDIR}/backend/
+COPY --chown=${UID}:${GID} backend/ ${WORKDIR}/backend/
 
-# Переключаемся на непривилегированного пользователя
+RUN rm -f /bin/bash /bin/sh /bin/dash /usr/bin/sh /usr/bin/dash
+
 USER ${UID}:${GID}
 
-#CMD ["granian", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "backend.app.main:app"]
-CMD ["granian", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--reload", "backend.app.main:app"]
+ENTRYPOINT ["granian"]
+CMD []

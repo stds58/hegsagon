@@ -1,6 +1,26 @@
 
-docker-compose up --build
 docker-compose down
+docker compose up --build heksagon-dev
+
+docker-compose down
+docker compose up --build heksagon-prod
+
+### проверка безопасности
+
+# Пробуем bash
+docker compose exec heksagon-dev bash
+# ❌ Ожидаемо: Error response from daemon: executable file not found: /bin/bash
+
+# Пробуем sh
+docker compose exec heksagon-dev sh
+# ❌ Ожидаемо: executable file not found: /bin/sh
+
+# Пробуем dash
+docker compose exec heksagon-dev dash
+# ❌ Ожидаемо: executable file not found: /bin/dash
+
+
+
 
 http://0.0.0.0:8000/api/docs
 
@@ -20,26 +40,6 @@ http://localhost:8000/bbox_kml?border=56.0/38.0,56.01/38.01,56.02/38.0,56.01/37.
 https://earth.google.com/web/?spm=a2ty_o01.29997173.0.0.6bfc55fbdsx9ip
 
 
-## Разработка
 
-<a id="линтеры-и-форматеры"></a>
-**Запуск линтеров перед коммитом**
-
-Форматирование
-```text
-uv run black .
-```
-Линтинг + автоисправление
-```text
-uv run ruff check . --fix
-```
-Глубокая проверка (Pylint)
-```text
-uv run pylint backend/
-```
-Поиск мёртвого кода
-```text
-uv run vulture backend/ vulture-whitelist.py
-```
 
 

@@ -51,19 +51,13 @@ class ApplicationSettings(BaseSettings):
     GRANIAN_WORKERS: int
 
     @property
-    def SESSION_MIDDLEWARE_SECRET_KEY(self) -> str:  # pylint: disable=invalid-name
+    def SESSION_MIDDLEWARE_SECRET_KEY(self) -> str:
         """Возвращает ключ для middleware сессий, прочитанный из файла.
 
         Returns:
             str: Ключ для middleware сессий.
         """
         return _read_secret_file(self.SESSION_MIDDLEWARE_SECRET_KEY_FILE)
-
-    # model_config = ConfigDict(
-    #     env_file=".env",
-    #     env_file_encoding="utf-8",
-    #     extra="ignore",
-    # )
 
 
 @lru_cache(maxsize=1)

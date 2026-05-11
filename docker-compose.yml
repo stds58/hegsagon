@@ -1,53 +1,35 @@
-x-app-vars: &heksagon-app-vars
-  SECRET_KEY_FILE: "/run/secrets/secret_key"
-  SESSION_MIDDLEWARE_SECRET_KEY_FILE: "/run/secrets/session_middleware_secret_key"
-  GRANIAN_WORKERS: ${GRANIAN_WORKERS:-1}
-
-x-security-defaults: &security-defaults
-  security_opt:
-    - no-new-privileges:true
-  cap_drop:
-    - ALL
-  cap_add: []
-  read_only: true
-  tmpfs:
-    - /tmp:size=64m,mode=1777
-    - /run:size=32m,mode=755
-  ulimits:
-    nproc: 512
-    nofile:
-      soft: 4096
-      hard: 8192
-
 services:
   heksagon-app:
     container_name: heksagon-app
     build:
       context: .
       dockerfile: backend/Dockerfile
-    <<: *security-defaults
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     cap_add:
       - CHOWN
       - SETGID
       - SETUID
-    volumes:
-      - ./backend/:/opt/heksagon/backend/:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /run:size=32m,mode=755
+    ulimits:
+      nproc: 512
+      nofile:
+        soft: 4096
+        hard: 8192
     ports:
       - "8000:8000"
     environment:
-      <<: [*heksagon-app-vars]
+      SESSION_MIDDLEWARE_SECRET_KEY_FILE: "/run/secrets/session_middleware_secret_key"
+      GRANIAN_WORKERS: ${GRANIAN_WORKERS:-1}
     env_file:
       - .env
     secrets:
-      - db_password
-      - secret_key
       - session_middleware_secret_key
-#    healthcheck:
-#      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 3
-#      start_period: 10s
     networks:
       - heksagon_network
     deploy:
@@ -60,6 +42,46 @@ services:
           memory: 128M
     restart: unless-stopped
 
+  heksagon-dev:
+    extends:
+      file: docker-compose.yml
+      service: heksagon-app
+    command:
+      - --interface
+      - asgi
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+      - --reload
+      - --access-log
+      - --access-log-fmt
+      - '[%(time)s] %(addr)s - "%(method)s %(path)s" %(status)d'
+      - backend.app.main:app
+    environment:
+      DEBUG_MODE=true
+    volumes:
+      - ./backend/:/opt/heksagon/backend/:ro
+
+  heksagon-prod:
+    extends:
+      file: docker-compose.yml
+      service: heksagon-app
+    command:
+      - --interface
+      - asgi
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "${GRANIAN_WORKERS}"
+      - backend.app.main:app
+    environment:
+      DEBUG_MODE=false
+
 volumes:
   app-cache:
     driver: local
@@ -69,9 +91,5 @@ networks:
     driver: bridge
 
 secrets:
-  db_password:
-    file: ./secrets/db_password.txt
-  secret_key:
-    file: ./secrets/secret_key.txt
   session_middleware_secret_key:
     file: ./secrets/session_middleware_secret_key.txt
