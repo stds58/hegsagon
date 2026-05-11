@@ -19,7 +19,6 @@ def create_application() -> FastAPI:
     """
     app = FastAPI(
         debug=settings.DEBUG_MODE,
-        # lifespan=application_lifespan,
         title="Heksagon API",
         description="API для работы с геоданными на базе системы гексагональной индексации H3",
         version="0.1.0",
