@@ -82,10 +82,6 @@ services:
     environment:
       DEBUG_MODE=false
 
-volumes:
-  app-cache:
-    driver: local
-
 networks:
   heksagon_network:
     driver: bridge
